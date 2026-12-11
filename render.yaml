@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: marcus-kunterinho-mk7
+    runtime: static
+    buildCommand: python3 build.py
+    staticPublishPath: ./public
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /*
+        name: Cross-Origin-Resource-Policy
+        value: cross-origin

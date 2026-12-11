@@ -1,0 +1,44 @@
+[
+  {
+    "id": "MK-01",
+    "title": "Maçın oyuncusu",
+    "category": "Ödül",
+    "description": "Marcus Kunterinho, Manchester United — Ödül. Şampiyonlar Ligi ödülünü elinde tutuyor.",
+    "path": "photos/MK-01.webp"
+  },
+  {
+    "id": "MK-02",
+    "title": "Sessizlik",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Manchester United — Gol sevinci. İki eliyle ağzını kapatıyor.",
+    "path": "photos/MK-02.webp"
+  },
+  {
+    "id": "MK-03",
+    "title": "İki parmak",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Manchester United — Gol sevinci. İki parmağıyla yere işaret ediyor.",
+    "path": "photos/MK-03.webp"
+  },
+  {
+    "id": "MK-04",
+    "title": "Sana gelsin",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Manchester United — Gol sevinci. Bileğini öpüp kameraya işaret ediyor.",
+    "path": "photos/MK-04.webp"
+  },
+  {
+    "id": "MK-05",
+    "title": "Düşünen adam",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Manchester United — Gol sevinci. Elini çenesine koyup gülümsüyor.",
+    "path": "photos/MK-05.webp"
+  },
+  {
+    "id": "MK-06",
+    "title": "Diz üstü kayış",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Manchester United — Gol sevinci. Kollarını kavuşturup dizlerinin üzerinde kayıyor.",
+    "path": "photos/MK-06.webp"
+  }
+]
