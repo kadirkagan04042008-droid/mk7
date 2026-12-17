@@ -47,5 +47,32 @@
     "category": "Gol sevinci",
     "description": "Marcus Kunterinho, Manchester United — Gol sevinci. Bir parmağını dudaklarına götürüp diğer eliyle şakağını işaret ediyor.",
     "path": "photos/MK-07.webp"
+  },
+  {
+    "id": "MK-08",
+    "title": "70 numara",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Santos FC — Gol sevinci. Kollarını göğsünde çaprazlayıp elleriyle 70 yapıyor.",
+    "path": "photos/MK-08.webp",
+    "team": "Santos FC",
+    "number": 70
+  },
+  {
+    "id": "MK-09",
+    "title": "İki parmak · Santos",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Santos FC — Gol sevinci. İki parmağıyla yere işaret ediyor.",
+    "path": "photos/MK-09.webp",
+    "team": "Santos FC",
+    "number": 70
+  },
+  {
+    "id": "MK-10",
+    "title": "Uyku sevinci",
+    "category": "Gol sevinci",
+    "description": "Marcus Kunterinho, Santos FC — Gol sevinci. Başını birleştirdiği ellerine yaslıyor.",
+    "path": "photos/MK-10.webp",
+    "team": "Santos FC",
+    "number": 70
   }
 ]
