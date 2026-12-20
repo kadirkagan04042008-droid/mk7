@@ -1,0 +1,29 @@
+{
+  "_not": "2026 takvimi: 24 yarış olarak açıklandı; Bahreyn ve Suudi Arabistan GP'leri Mart 2026'da iptal edildi ve yerlerine yarış konmadı, böylece 22 yarış kaldı. Tarihler hafta sonu başlangıçlarıdır. Tur sayıları resmi değerlerdir; Madrid tur sayısı tahminidir.",
+  "season": 2026,
+  "rounds": [
+    {"round":1,"gp":"Avustralya GP","circuit":"melbourne","country":"AU","date":"2026-03-06","sprint":false},
+    {"round":2,"gp":"Çin GP","circuit":"shanghai","country":"CN","date":"2026-03-13","sprint":true},
+    {"round":3,"gp":"Japonya GP","circuit":"suzuka","country":"JP","date":"2026-03-27","sprint":false},
+    {"round":4,"gp":"Miami GP","circuit":"miami","country":"US","date":"2026-05-01","sprint":true},
+    {"round":5,"gp":"Kanada GP","circuit":"montreal","country":"CA","date":"2026-05-22","sprint":true},
+    {"round":6,"gp":"Monako GP","circuit":"monaco","country":"MC","date":"2026-06-05","sprint":false},
+    {"round":7,"gp":"Barselona-Katalonya GP","circuit":"barcelona","country":"ES","date":"2026-06-12","sprint":false},
+    {"round":8,"gp":"Avusturya GP","circuit":"spielberg","country":"AT","date":"2026-06-26","sprint":false},
+    {"round":9,"gp":"Büyük Britanya GP","circuit":"silverstone","country":"GB","date":"2026-07-03","sprint":true},
+    {"round":10,"gp":"Belçika GP","circuit":"spa","country":"BE","date":"2026-07-17","sprint":false},
+    {"round":11,"gp":"Macaristan GP","circuit":"budapest","country":"HU","date":"2026-07-24","sprint":false},
+    {"round":12,"gp":"Hollanda GP","circuit":"zandvoort","country":"NL","date":"2026-08-21","sprint":true},
+    {"round":13,"gp":"İtalya GP","circuit":"monza","country":"IT","date":"2026-09-04","sprint":false},
+    {"round":14,"gp":"İspanya GP (Madrid)","circuit":"madrid","country":"ES","date":"2026-09-11","sprint":false},
+    {"round":15,"gp":"Azerbaycan GP","circuit":"baku","country":"AZ","date":"2026-09-24","sprint":false},
+    {"round":16,"gp":"Singapur GP","circuit":"singapore","country":"SG","date":"2026-10-09","sprint":true},
+    {"round":17,"gp":"ABD GP","circuit":"austin","country":"US","date":"2026-10-23","sprint":false},
+    {"round":18,"gp":"Mexico City GP","circuit":"mexico","country":"MX","date":"2026-10-30","sprint":false},
+    {"round":19,"gp":"São Paulo GP","circuit":"interlagos","country":"BR","date":"2026-11-06","sprint":false},
+    {"round":20,"gp":"Las Vegas GP","circuit":"lasvegas","country":"US","date":"2026-11-19","sprint":false,"night":true},
+    {"round":21,"gp":"Katar GP","circuit":"lusail","country":"QA","date":"2026-11-27","sprint":false,"night":true},
+    {"round":22,"gp":"Abu Dabi GP","circuit":"yasmarina","country":"AE","date":"2026-12-04","sprint":false,"twilight":true}
+  ],
+  "points": {"race":[25,18,15,12,10,8,6,4,2,1],"sprint":[8,7,6,5,4,3,2,1],"fastestLapPoint":false}
+}
