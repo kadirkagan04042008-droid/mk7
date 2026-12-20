@@ -201,10 +201,11 @@ export class RaceSession {
         e._holdRpm = e.isPlayer ? 4500 + rev * 7500 : 9000;
       }
       // VSC/SC hız sınırı
-      if ((this.flags.vsc || this.flags.sc) && e.ai && !e.pitService) {
-        const prof = e.ai.profile[car.ti];
-        e.ai.speedCap = this.flags.sc ? Math.min(prof * 0.62, 50) : prof * 0.65;
-      } else if (e.ai && !e.finished) e.ai.speedCap = Infinity;
+      const capAi = e.ai || e.autoPilot;
+      if ((this.flags.vsc || this.flags.sc) && capAi && !e.pitService) {
+        const prof = capAi.profile[car.ti];
+        capAi.speedCap = this.flags.sc ? Math.min(prof * 0.62, 50) : Math.min(prof * 0.65, 42);
+      } else if (capAi && !e.finished) capAi.speedCap = Infinity;
       car.step(dt, inp);
       if (holdStart && e._holdRpm) car.rpm = e._holdRpm;
       this.updateTiming(e, dt);
@@ -250,7 +251,8 @@ export class RaceSession {
       }
     }
     // pist sınırları (4 tekerlek dışarıda, yalnız yarış yüzeyinden kazanç sağlayan virajlarda)
-    if (car.wheelsOff >= 4 && !car.inPitLane && Math.abs(car.d) < t.halfW[car.ti] + 8 && car.u > 15) {
+    const onPitBlend = t.pitOffset[car.ti] > 0.5 && Math.sign(car.d) === t.pit.side; // pit giriş/çıkış şeridi sayılmaz
+    if (car.wheelsOff >= 4 && !car.inPitLane && !onPitBlend && Math.abs(car.d) < t.halfW[car.ti] + 8 && car.u > 15) {
       e.offTimer += dt;
       if (e.offTimer > 0.4 && !e.offCounted) {
         e.offCounted = true;
@@ -549,6 +551,7 @@ export class RaceSession {
     // Güvenlik aracı / VSC
     if (crashed && this.isRace && this.settings.safetyCar && this.state === 'racing' && !this.flags.sc && !this.flags.vsc) {
       const onTrack = Math.abs(crashed.car.d) < t.halfW[crashed.car.ti] + 2 || t.street;
+      for (const e of this.entries) { e.scOver = 0; e.scWarned = false; e.scPenalized = false; }
       if (onTrack) { this.flags.sc = true; this.scTimer = 75; this.emit('radio', 'Güvenlik aracı piste çıktı. Geçiş yok, farkı koru.', {}, true); }
       else { this.flags.vsc = true; this.vscTimer = 35; this.emit('radio', 'Sanal güvenlik aracı (VSC). Delta süresine uy.', {}, true); }
     }
@@ -558,7 +561,11 @@ export class RaceSession {
     const pl = this.player;
     if (pl && (this.flags.sc || this.flags.vsc) && !pl.car.inPitLane) {
       const limit = (this.flags.sc ? 50 : 42);
-      if (pl.car.u > limit + 3) { pl.scOver = (pl.scOver || 0) + dt; if (pl.scOver > 4) { pl.scOver = 0; pl.penalties += 5; this.emit('penalty', 'Güvenlik aracı/VSC deltasını ihlal ettin: 5 saniye ceza.', {}, true); } }
+      if (pl.car.u > limit + 3) {
+        pl.scOver = (pl.scOver || 0) + dt;
+        if (pl.scOver > 2 && !pl.scWarned) { pl.scWarned = true; this.emit('flag', `Yavaşla! ${this.flags.sc ? 'Güvenlik aracı' : 'VSC'} sınırı ${Math.round(limit * 3.6)} km/s.`, {}, true); }
+        if (pl.scOver > 10 && !pl.scPenalized) { pl.scPenalized = true; pl.penalties += 5; this.emit('penalty', 'Güvenlik aracı/VSC deltasını ihlal ettin: 5 saniye ceza.', {}, true); }
+      }
     }
   }
 

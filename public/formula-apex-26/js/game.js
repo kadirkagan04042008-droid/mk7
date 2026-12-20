@@ -439,8 +439,8 @@ export class Game {
     const f = s.flags;
     const pSec = car.s < this.track.sectors[0] ? 0 : car.s < this.track.sectors[1] ? 1 : 2;
     let flag = '';
-    if (f.sc) flag = '<span class="sc">GÜVENLİK ARACI</span>';
-    else if (f.vsc) flag = '<span class="sc">VSC — SANAL GÜVENLİK ARACI</span>';
+    if (f.sc) flag = '<span class="sc">GÜVENLİK ARACI · maks 180 km/s · geçiş yok</span>';
+    else if (f.vsc) flag = '<span class="sc">VSC · maks 151 km/s</span>';
     else if (f.yellow.has(pSec) && s.state === 'racing') flag = '<span class="yellow">SARI BAYRAK</span>';
     else if (f.blue) flag = '<span class="blue">MAVİ BAYRAK</span>';
     else if (e.pendingDT) flag = '<span class="pen">GEÇİŞ CEZASI (P)</span>';
