@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08090c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Formula Apex 26 — 2026 Formül Yarış Simülatörü</title>
+<meta name="description" content="2026 Formül sezonu: 11 takım, 22 pilot, 22 pist. Aktif aero, Overtake Mode, enerji yönetimi, pit stop, hava durumu ve Türkçe yarış mühendisi.">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- Yükleniyor -->
+<div id="loading" class="screen"><div class="spin"></div><p>Yükleniyor…</p></div>
+
+<!-- Ana menü -->
+<section id="menu" class="screen" hidden>
+  <div class="brand"><b>FORMULA</b><em>APEX</em><span>26</span></div>
+  <p class="tag">2026 Formül sezonu · 11 takım · 22 pilot · 22 pist</p>
+  <nav class="main-nav">
+    <button data-go="quick" class="primary">Hızlı Yarış</button>
+    <button data-go="champ">Şampiyona 2026</button>
+    <button data-go="weekend">Yarış Hafta Sonu</button>
+    <button data-go="trial">Zaman Denemesi</button>
+    <button data-go="practice">Serbest Antrenman</button>
+    <button data-go="garage">Garaj · Takımlar ve Pilotlar</button>
+    <button data-go="settings">Ayarlar</button>
+    <button data-go="controls">Kontroller</button>
+    <button data-go="validation">Pist Doğrulama Raporu</button>
+    <button data-go="assets">3B Varlık Durumu</button>
+  </nav>
+  <p class="foot">Gayriresmî hayran projesi. Takım ve pilot adları yalnızca tanımlama amacıyla kullanılır; resmî logo ve sponsor görselleri dahil değildir.</p>
+</section>
+
+<!-- Oturum kurulumu -->
+<section id="setup" class="screen panel" hidden>
+  <header><button class="back" data-go="menu">← Geri</button><h2 id="setup-title">Hızlı Yarış</h2></header>
+  <div class="grid2">
+    <div>
+      <label>Pist<select id="s-circuit"></select></label>
+      <div id="s-circuit-info" class="info"></div>
+      <label id="row-laps">Yarış mesafesi<select id="s-laps">
+        <option value="3">3 tur</option><option value="5" selected>5 tur</option><option value="10">10 tur</option>
+        <option value="p25">%25</option><option value="p50">%50</option><option value="p100">%100</option></select></label>
+      <label id="row-qtime" hidden>Sıralama süresi<select id="s-qtime"><option value="180">Kısa (her Q 3 dk)</option><option value="360">Orta (6/5/4 dk)</option><option value="1080">Gerçek (18/15/12 dk)</option></select></label>
+      <label>Hava<select id="s-weather"></select></label>
+      <label>Gün saati<select id="s-tod"><option value="auto">Takvime göre</option><option value="day">Gündüz</option><option value="dusk">Gün batımı</option><option value="night">Gece (projektör)</option></select></label>
+      <label id="row-traffic" hidden><input type="checkbox" id="s-traffic"> Pistte diğer araçlar olsun</label>
+    </div>
+    <div>
+      <label>Pilot / takım<select id="s-driver"></select></label>
+      <div id="s-driver-info" class="info"></div>
+      <label id="row-start">Başlangıç lastiği<select id="s-compound"><option value="S">Yumuşak</option><option value="M" selected>Orta</option><option value="H">Sert</option><option value="I">Ara</option><option value="W">Islak</option></select></label>
+      <div id="strategy" class="info"></div>
+      <label id="row-grid">Grid sırası<select id="s-grid"><option value="perf">Performansa göre</option><option value="random">Rastgele</option><option value="back">Ben en arkadan</option><option value="pole">Ben pole'den</option></select></label>
+      <label id="row-ai">Rakip sayısı<input type="range" id="s-ai" min="0" max="21" value="21"><output id="s-ai-v">21</output></label>
+    </div>
+  </div>
+  <div class="actions"><button id="s-start" class="primary">Başla</button></div>
+</section>
+
+<!-- Ayarlar -->
+<section id="settings" class="screen panel" hidden>
+  <header><button class="back" data-go="back">← Geri</button><h2>Ayarlar</h2></header>
+  <div class="grid2">
+    <div>
+      <h3>Sürüş</h3>
+      <label>Sürüş modu<select id="o-mode"><option value="arcade">Arcade</option><option value="sim">Simülasyon</option><option value="pro">Profesyonel Simülasyon</option></select></label>
+      <label>Yapay zekâ zorluğu<input type="range" id="o-diff" min="0" max="110"><output id="o-diff-v"></output></label>
+      <label><input type="checkbox" id="o-abs"> ABS</label>
+      <label><input type="checkbox" id="o-tc"> Çekiş kontrolü</label>
+      <label><input type="checkbox" id="o-steer"> Direksiyon yardımı</label>
+      <label><input type="checkbox" id="o-gear"> Otomatik vites</label>
+      <label><input type="checkbox" id="o-line"> Yarış çizgisi ve fren uyarısı</label>
+      <label><input type="checkbox" id="o-aero"> Aktif aero otomatik (Düz Mod)</label>
+      <label><input type="checkbox" id="o-damage"> Hasar</label>
+      <label><input type="checkbox" id="o-sc"> Güvenlik aracı / VSC</label>
+      <h3>Kontrol</h3>
+      <label>Direksiyon hassasiyeti<input type="range" id="o-sens" min="0.5" max="1.5" step="0.05"><output id="o-sens-v"></output></label>
+      <label><input type="checkbox" id="o-tilt"> Eğerek sürüş (tablet/telefon)</label>
+      <label><input type="checkbox" id="o-touch"> Dokunmatik düğmeleri her zaman göster</label>
+    </div>
+    <div>
+      <h3>Görüntü ve kamera</h3>
+      <label>Grafik kalitesi<select id="o-quality"><option value="auto">Otomatik</option><option value="low">Düşük (mobil)</option><option value="medium">Orta</option><option value="high">Yüksek</option></select></label>
+      <label>Görüş alanı (FOV)<input type="range" id="o-fov" min="45" max="95"><output id="o-fov-v"></output></label>
+      <label>Kamera yüksekliği<input type="range" id="o-camh" min="0.7" max="1.4" step="0.05"><output id="o-camh-v"></output></label>
+      <label>Kamera mesafesi<input type="range" id="o-camd" min="0.7" max="1.6" step="0.05"><output id="o-camd-v"></output></label>
+      <label>Kamera sarsıntısı<input type="range" id="o-shake" min="0" max="1" step="0.05"><output id="o-shake-v"></output></label>
+      <label>Baş hareketi<input type="range" id="o-head" min="0" max="1.5" step="0.05"><output id="o-head-v"></output></label>
+      <label><input type="checkbox" id="o-mirrors"> Kokpit aynaları</label>
+      <h3>Ses ve telsiz</h3>
+      <label>Ana ses<input type="range" id="o-vol" min="0" max="1" step="0.05"><output id="o-vol-v"></output></label>
+      <label>Motor<input type="range" id="o-veng" min="0" max="1" step="0.05"><output id="o-veng-v"></output></label>
+      <label>Efektler<input type="range" id="o-vfx" min="0" max="1" step="0.05"><output id="o-vfx-v"></output></label>
+      <label>Telsiz<input type="range" id="o-vrad" min="0" max="1" step="0.05"><output id="o-vrad-v"></output></label>
+      <label><input type="checkbox" id="o-voice"> Telsiz sesli okuma (Türkçe)</label>
+      <label><input type="checkbox" id="o-subs"> Telsiz altyazıları</label>
+    </div>
+  </div>
+</section>
+
+<!-- Basit içerik ekranları -->
+<section id="page" class="screen panel" hidden>
+  <header><button class="back" data-go="back">← Geri</button><h2 id="page-title"></h2></header>
+  <div id="page-body"></div>
+</section>
+
+<!-- Sonuçlar -->
+<section id="results" class="screen panel" hidden>
+  <header><h2 id="res-title">Sonuçlar</h2></header>
+  <div id="res-body"></div>
+  <div class="actions" id="res-actions"></div>
+</section>
+
+<!-- Oyun içi HUD -->
+<div id="hud" hidden>
+  <div id="top-left">
+    <div id="hud-track"></div>
+    <div id="lap"></div>
+    <ol id="tower"></ol>
+  </div>
+  <div id="top-center"><div id="flag"></div><div id="pit-req" hidden></div><div id="spectate" hidden></div></div>
+  <div id="top-right">
+    <div class="timing">
+      <div><small>TUR</small><b id="t-cur">0:00.000</b></div>
+      <div><small>DELTA</small><b id="t-delta"></b></div>
+      <div><small>SON</small><b id="t-last">--</b></div>
+      <div><small>EN İYİ</small><b id="t-best">--</b></div>
+      <div id="sectors"><i></i><i></i><i></i></div>
+    </div>
+    <canvas id="minimap" width="220" height="180"></canvas>
+    <div id="weather"></div>
+  </div>
+  <div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="brake-hint">FREN</div>
+  <div id="dash">
+    <div id="rpm-leds"></div>
+    <div class="row">
+      <div class="pedals"><i id="brk"></i><i id="thr"></i></div>
+      <div class="sg"><b id="spd">0</b><small>km/s</small></div>
+      <div class="gear"><b id="gear">N</b><small id="pos"></small></div>
+      <div class="ers">
+        <div class="bat"><i id="bat-fill"></i><span id="bat-txt"></span></div>
+        <div class="chips"><span id="aero"></span><span id="ot"></span><span id="boost">BOOST</span></div>
+        <div class="chips"><span id="ers"></span><span id="bb"></span><span id="lim" hidden>PIT LİMİT</span></div>
+      </div>
+      <div class="tyre-box">
+        <div id="tyres"><i></i><i></i><i></i><i></i></div>
+        <small><b id="tyre-comp"></b> · <span id="tyre-laps"></span> · <span id="fuel"></span></small>
+      </div>
+    </div>
+    <div id="dmg" hidden></div>
+  </div>
+  <div id="radio-sub"><b>TELSİZ</b><p></p></div>
+  <div id="toast"></div>
+  <!-- Dokunmatik kontroller -->
+  <div id="touch" hidden>
+    <div class="steer" data-t="steer"><i></i><span>◀ DİREKSİYON ▶</span></div>
+    <div class="pedal brake" data-t="brake">FREN</div>
+    <div class="pedal gas" data-t="throttle">GAZ</div>
+    <div class="tbtns">
+      <button data-t="boost">BOOST</button><button data-t="ot">OT</button><button data-t="aero">AERO</button>
+      <button data-t="cam">KAMERA</button><button data-t="pit">PİT</button><button data-t="radio">TELSİZ</button><button data-t="lim">LİMİT</button><button data-t="pause">❚❚</button>
+    </div>
+  </div>
+  <!-- Pit menüsü -->
+  <div id="pitmenu" class="overlay" hidden>
+    <h3>Pit stop</h3>
+    <div id="pit-compounds"></div>
+    <label><input type="checkbox" id="pit-wing"> Ön kanadı değiştir (+6,5 sn)</label>
+    <p id="pit-status"></p>
+    <div class="actions"><button id="pit-ok" class="primary">Bu tur pite gir</button><button id="pit-dt" hidden>Geçiş cezasını kullan</button><button id="pit-cancel">Pit isteğini iptal et</button><button id="pit-close">Kapat</button></div>
+  </div>
+  <!-- Telsiz menüsü -->
+  <div id="radiomenu" class="overlay" hidden>
+    <h3>Mühendise sor</h3>
+    <div id="radio-qs"></div>
+    <div class="actions"><button id="radio-close">Kapat</button></div>
+  </div>
+  <!-- Duraklat -->
+  <div id="pause" class="overlay" hidden>
+    <h3>Duraklatıldı</h3>
+    <div class="actions vertical">
+      <button id="p-resume" class="primary">Devam et</button>
+      <button id="p-restart">Yeniden başlat</button>
+      <button id="p-end">Oturumu bitir</button>
+      <button id="p-settings">Ayarlar</button>
+      <button id="p-quit">Ana menü</button>
+    </div>
+    <h4>Kamera</h4>
+    <div id="pause-cams"></div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

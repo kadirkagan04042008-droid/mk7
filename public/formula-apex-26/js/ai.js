@@ -8,7 +8,7 @@ const G = 9.81;
 // Pist ve araç tipine göre hız profili (ileri/geri geçiş)
 export function buildSpeedProfile(track, opts = {}) {
   const N = track.N, ds = track.ds;
-  const mu = (opts.mu ?? 1.72) * (opts.gripFactor ?? 1);
+  const mu = (opts.mu ?? 1.9) * (opts.gripFactor ?? 1);
   const m = opts.mass ?? 830;
   const cl = 0.6 * (opts.ClA ?? 4.0);
   const cd = 0.6 * (opts.CdA ?? 1.0);
@@ -74,7 +74,7 @@ export class AIDriver {
     let g = 0; for (let k = 0; k < 4; k++) g += car.tyreGrip(k); g /= 4;
     if (!force && this._lastGrip && Math.abs(g - this._lastGrip) < 0.015) return;
     this._lastGrip = g;
-    this.profile = buildSpeedProfile(this.track, { mu: 1.62 * 0.88 * g * (car.mode === 'arcade' ? 1.12 : 1), ClA: car.ClA_corner * (1 - 0.2 * car.damage.floor), mass: car.mass, useCenter: this.lineMode !== 'racing' });
+    this.profile = buildSpeedProfile(this.track, { mu: 1.86 * 0.88 * g * (car.mode === 'arcade' ? 1.12 : 1), ClA: car.ClA_corner * (1 - 0.2 * car.damage.floor), mass: car.mass, useCenter: this.lineMode !== 'racing' });
   }
 
   recompute() {
@@ -144,10 +144,42 @@ export class AIDriver {
         }
       }
     } else if (this.overtakeTimer <= 0) this.overtakeSide = 0;
+    // Takip mesafesi: aynı şeritteki öndeki araca kinematik güvenli hız (fren mesafesi + 6 m boşluk)
+    let trafficLimited = false;
+    if (ahead && !this.pitPhase && Math.abs(ahead.car.d - car.d) < 2.35) {
+      const va = Math.max(0, ahead.car.u);
+      const decel = 8 + 5 * (1 - car.wet);
+      // merkezler arası mesafe; araç boyu 5,6 m. Yakın takipte öndekinin hızına göre oransal.
+      const g0 = 7 + 0.18 * u; // zaman aralığı ile büyüyen güvenli mesafe
+      const vl = aheadGap > g0 ? Math.sqrt(va * va + 2 * decel * (aheadGap - g0)) : va * clamp((aheadGap - 6) / (g0 - 6), 0, 1);
+      if (vl < speedLimit) { speedLimit = vl; trafficLimited = true; }
+    }
     let lat = latBase;
-    if (this.overtakeSide !== 0 && ahead) {
+    if (this.overtakeSide !== 0 && ahead && Math.abs(track.kappa[iL]) < 1 / 45) {
       const iHere = track.idx(sL);
       lat = clamp(ahead.car.d + this.overtakeSide * 3.1, -track.halfW[iHere] + 1.2, track.halfW[iHere] - 1.2);
+    }
+    // Yan yana araç: yanal mesafeyi koru; yer yoksa geride olan yol verir
+    if (!this.pitPhase) {
+      let nb = null, nbD = Infinity, nbG = 0;
+      for (const o of others) {
+        if (o.car === car || o.car.retired || o.inPit) continue;
+        const g = this.wrapDs(s, o.car.s);
+        const dd = Math.abs(o.car.d - car.d);
+        if (Math.abs(g) < 7.5 && dd < 4.2 && dd < nbD) { nb = o; nbD = dd; nbG = g; }
+      }
+      if (nb) {
+        const iHere = track.idx(s), hwH = track.halfW[iHere];
+        const dir = car.d >= nb.car.d ? 1 : -1;
+        const want = nb.car.d + dir * 3.1;
+        // dar virajda (firkete vb.) çizgiden sapmak aracı duvara gönderir: sırayla geç
+        const tight = Math.abs(track.kappa[iL]) > 1 / 45 || Math.abs(track.kappa[iHere]) > 1 / 45;
+        const fits = !tight && Math.abs(want) <= hwH - 1.0;
+        if (fits) lat = dir > 0 ? Math.max(lat, want) : Math.min(lat, want);
+        // yalnız geride olan (eşitlikte kimliğe göre biri) yol verir: karşılıklı yol verip kilitlenme olmaz
+        const iYield = nbG > 0.6 || (nbG > -0.6 && (this.driver?.id || '') < (nb.entry?.id || ''));
+        if ((!fits || nbD < 2.6) && iYield) { speedLimit = Math.min(speedLimit, Math.max(0, nb.car.u - 1.5)); trafficLimited = true; }
+      }
     }
     // savunma: arkadaki çok yakın ve fren bölgesine yaklaşıyorsak içeri kapan
     if (behind && behindGap < 12 && !ahead && this.defendTimer <= 0 && this.rng() < this.sk.defence * 0.02) this.defendTimer = 2.0;
@@ -214,11 +246,12 @@ export class AIDriver {
     let vt = ahead1 * this.pace;
     // köşe sonrası kenara göre: yarış çizgisinden uzaksa yavaşla
     const lineErr = Math.abs(car.d - track.lineOff[iNow]);
-    if (this.lineMode === 'racing' && !this.overtakeSide) vt *= 1 - clamp((lineErr - 1.5) * 0.01, 0, 0.08);
+    if (this.lineMode === 'racing' && !this.overtakeSide) vt *= 1 - clamp((lineErr - 2.5) * 0.01, 0, 0.06);
     else vt *= 0.97;
     // hedef çizgiden dışarı kayıyorsa (understeer) yavaşla
     const tgtErr = Math.abs(car.d - latFinal);
-    vt *= 1 - clamp((tgtErr - 1.2) * 0.05, 0, 0.35);
+    vt *= 1 - clamp((tgtErr - 2.0) * 0.04, 0, 0.3);
+    this.dbg = { prof: vt, speedLimit, ahead: ahead?.entry?.id, aheadGap, trafficLimited };
     vt = Math.min(vt, speedLimit, pitSpeed, this.speedCap);
     // hata (tutarlılığa bağlı)
     this.mistakeTimer -= dt;
@@ -234,11 +267,11 @@ export class AIDriver {
     vt *= 1 - car.damage.frontWing * 0.05 - car.damage.floor * 0.05;
     let throttle = 0, brake = 0;
     const err = vt - u;
-    if (err > 0) throttle = clamp(err * 0.45 + 0.35, 0, 1);
+    if (err > 0) throttle = clamp(err * 0.6 + 0.5, 0, 1);
     else if (err > -1.2) throttle = clamp(0.3 + err * 0.25, 0, 1);
-    else brake = clamp(-err * 0.14, 0, 1);
+    else brake = clamp(-err * (trafficLimited ? 0.35 : 0.14), 0, 1);
     // sürtünme çemberi: virajın içindeyken frenlemeyi yanal ivmeye göre sınırla
-    const ayCap = 1.6 * (9.81 + 0.6 * car.ClA_corner * u * u / car.mass);
+    const ayCap = 1.75 * (9.81 + 0.6 * car.ClA_corner * u * u / car.mass);
     const latUse = clamp(Math.abs(car.ay) / ayCap, 0, 1);
     brake *= Math.sqrt(Math.max(0.12, 1 - latUse * latUse));
     // patinaj/kayma koruması

@@ -103,7 +103,7 @@ export function simulateLaps(track, opts = {}) {
   const laps = opts.laps ?? 10;
   const plan = opts.plan || ['racing', 'racing', 'center', 'left', 'right', 'racing', 'pit', 'racing', 'racing', 'racing'];
   const issues = [];
-  const car = new CarPhysics(track, { mode: 'sim', assists: { abs: true, tc: true, steer: true, autoGear: true }, fuel: 30 });
+  const car = new CarPhysics(track, { mode: 'sim', assists: { abs: true, tc: true, steer: true, autoGear: true }, fuel: 30, wearScale: 0 }); // geometri testi: lastik aşınması kapalı (aşınma testi değil)
   const profile = null;
 
   const ai = new AIDriver(car, null, track, { difficulty: 100, profile, rng: () => 0.99 });

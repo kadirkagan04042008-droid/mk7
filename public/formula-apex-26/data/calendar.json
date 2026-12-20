@@ -17,7 +17,7 @@
     {"round":13,"gp":"İtalya GP","circuit":"monza","country":"IT","date":"2026-09-04","sprint":false},
     {"round":14,"gp":"İspanya GP (Madrid)","circuit":"madrid","country":"ES","date":"2026-09-11","sprint":false},
     {"round":15,"gp":"Azerbaycan GP","circuit":"baku","country":"AZ","date":"2026-09-24","sprint":false},
-    {"round":16,"gp":"Singapur GP","circuit":"singapore","country":"SG","date":"2026-10-09","sprint":true},
+    {"round":16,"gp":"Singapur GP","circuit":"singapore","country":"SG","date":"2026-10-09","sprint":true,"night":true},
     {"round":17,"gp":"ABD GP","circuit":"austin","country":"US","date":"2026-10-23","sprint":false},
     {"round":18,"gp":"Mexico City GP","circuit":"mexico","country":"MX","date":"2026-10-30","sprint":false},
     {"round":19,"gp":"São Paulo GP","circuit":"interlagos","country":"BR","date":"2026-11-06","sprint":false},

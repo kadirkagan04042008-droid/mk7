@@ -61,10 +61,10 @@ export class CarPhysics {
     this.wb = 3.4; this.a = 1.84; this.b = this.wb - this.a; this.tw = 1.6; this.hcg = 0.28;
     this.Iz = 1200;
     // Aero
-    this.ClA_corner = 4.0 * (0.92 + 0.08 * this.perf.aero / 0.95);
-    this.CdA_corner = 1.12;
-    this.ClA_straight = 2.3;
-    this.CdA_straight = 0.74;
+    this.ClA_corner = 4.6 * (0.92 + 0.08 * this.perf.aero / 0.95);
+    this.CdA_corner = 1.0;
+    this.ClA_straight = 2.6;
+    this.CdA_straight = 0.6;
     this.aeroBalance = 0.425 + 0.04 * (this.setup.frontWing - 0.5);
     // Durum
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0;
@@ -250,15 +250,20 @@ export class CarPhysics {
     // MGU-K dağıtımı
     const kph = u * 3.6;
     const modeFrac = { balanced: 0.78, attack: 1.0, harvest: 0.4 }[this.setup.deploy] ?? 0.78;
-    let kFrac = this.boost ? 1.0 : modeFrac;
+    // Enerji yönetimi: şarj durumu düşükse dağıtımı azalt (aracın enerji yazılımı)
+    const soc = this.battery / this.batteryMax;
+    const socFactor = this.boost ? (soc > 0.03 ? 1 : 0) : clamp((soc - 0.1) / 0.3, 0, 1);
+    let kFrac = (this.boost ? 1.0 : modeFrac) * socFactor;
     let kPow = 350e3 * kFrac * this.speedFactorK(kph) * thr;
     if (this.battery <= 0) kPow = 0;
+    // fren basılıyken (ör. gridde) ya da araç dururken elektrik gücü verilmez
+    if (brk > 0.3 || Math.abs(u) < 0.5) kPow = 0;
     let harvest = 0;
     if (thr < 0.05) {
       // Fren/kalkış sırasında geri kazanım (MGU-K 350 kW sınırı)
       harvest = Math.min(350e3, (brk * 350e3 + 25e3) * clamp(u / 20, 0, 1));
-    } else if (this.setup.deploy === 'harvest' && kph > 260) {
-      harvest = 90e3; // "super clipping"
+    } else if ((this.setup.deploy === 'harvest' || soc < 0.3) && kph > 250 && thr > 0.95) {
+      harvest = this.setup.deploy === 'harvest' ? 120e3 : 70e3; // "super clipping": düzlük sonunda şarj
     }
     // Pit yolunda enerji kullanılmaz
     if (this.inPitLane) { kPow = 0; harvest = 0; }
@@ -328,7 +333,7 @@ export class CarPhysics {
       const alpha = Math.atan2(vlat, Math.max(Math.abs(vlong), 2.5));
       // tutuş
       // arka lastikler daha geniş (2026: ön 280 mm, arka 375 mm) -> arkada ek yanal tutuş
-      let mu = (k < 2 ? 1.66 : 1.82) * this.tyreGrip(k) * surf.grip * this.gripScale * (1 + this.rubber * 0.03);
+      let mu = (k < 2 ? 1.86 : 2.02) * this.tyreGrip(k) * surf.grip * this.gripScale * (1 + this.rubber * 0.03);
       if (arcade) mu *= 1.12;
       const Fz0 = 2600;
       mu *= clamp(1 - 0.07 * (Fz[k] / Fz0 - 1), 0.75, 1.1);
@@ -368,7 +373,6 @@ export class CarPhysics {
           if (isBraking) this.locked[k] = true;
         }
       }
-      (this.dbg ||= [])[k] = [alpha, Fx, Fy, Fmax];
       this.slip[k] = Math.max(slipK, clamp(Math.abs(alpha) / 0.2 - 0.6, 0, 1));
       maxSlip = Math.max(maxSlip, this.slip[k]);
       // yüzey sürüklemesi
@@ -385,10 +389,10 @@ export class CarPhysics {
       const cool = (this.tyreTemp[k] - amb) * (0.018 + 0.0012 * Math.abs(u)) * (1 + this.wet * 2.5);
       this.tyreTemp[k] += (slipPower * 0.00022 + Math.abs(Fx) * Math.abs(vlong) * 0.0000012 + Fz[k] * Math.abs(u) * 0.0000009 - cool) * dt;
       const c = COMPOUNDS[this.compound];
-      let wr = slipPower * 1.6e-9 * c.wear * this.wearScale;
+      let wr = slipPower * 3.2e-8 * c.wear * this.wearScale;
       if (this.tyreTemp[k] > c.tMax) wr *= 1 + (this.tyreTemp[k] - c.tMax) * 0.04;
       if (c.wet === 0) wr *= 1; else wr *= 1 + Math.max(0, 0.3 - this.wet) * 6; // kuru zeminde ıslak lastik hızla erir
-      if (this.locked[k]) wr += 4e-5 * this.wearScale * Math.abs(u) * dt * 60;
+      if (this.locked[k]) wr += 1.2e-4 * this.wearScale * Math.abs(u) * dt * 60;
       this.tyreWear[k] = Math.min(1, this.tyreWear[k] + wr * dt);
       if (this.tyreWear[k] >= 0.995 && !dmg.puncture[k]) dmg.puncture[k] = true;
       // fren sıcaklığı
@@ -493,12 +497,14 @@ export class CarPhysics {
     this.s = loc2.s; this.d = dd; this.ti = loc2.i;
   }
 
-  applyImpact(impact, side, kind) {
+  applyImpact(impact, side, kind, frontal = true) {
     if (impact < 2) return;
     this.wallHit = 0.4; this.lastImpact = impact;
     const sev = clamp((impact - 3) / 25, 0, 1);
     if (this.mode === 'arcade') return; // arcade: kozmetik
-    this.damage.frontWing = clamp(this.damage.frontWing + sev * (kind === 'wall' ? 0.7 : 0.5), 0, 1);
+    // ön kanat yalnız önden temasta (veya duvarda) hasar alır; yandan temas zemine/yan kasaya az hasar verir
+    if (kind === 'wall' || frontal) this.damage.frontWing = clamp(this.damage.frontWing + sev * (kind === 'wall' ? 0.7 : 0.5), 0, 1);
+    else this.damage.floor = clamp(this.damage.floor + sev * 0.12, 0, 1);
     if (impact > 9) {
       if (side === 'L') this.damage.suspL = clamp(this.damage.suspL + sev * 0.6, 0, 1);
       else this.damage.suspR = clamp(this.damage.suspR + sev * 0.6, 0, 1);
